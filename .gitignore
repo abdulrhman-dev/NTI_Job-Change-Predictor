@@ -1,0 +1,104 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+env/
+.venv/
+.env/
+ENV/
+env.bak/
+venv.bak/
+
+# Environment variables / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.yaml
+config/secrets.json
+
+# FastAPI / Uvicorn
+*.log
+logs/
+
+# ML model artifacts (large binaries — track separately via DVC/Git LFS/S3)
+*.pkl
+*.pickle
+*.joblib
+*.h5
+*.hdf5
+*.pt
+*.pth
+*.onnx
+*.pb
+*.tflite
+*.ckpt
+*.safetensors
+models/*.bin
+checkpoints/
+
+# Data
+data/raw/
+data/processed/
+data/interim/
+*.csv
+*.parquet
+*.npz
+*.npy
+!sample_data/*.csv
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Experiment tracking
+mlruns/
+wandb/
+.neptune/
+outputs/
+runs/
+lightning_logs/
+
+# Docker
+*.pid
+
+# IDE / editors
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Testing / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Type checking
+*.tsbuildinfo
+
+# OS
+Thumbs.db

@@ -1,0 +1,50 @@
+{
+  "cv_best_roc_auc": 0.8018689174243537,
+  "test_accuracy": 0.7906307249411149,
+  "test_precision": 0.560126582278481,
+  "test_recall": 0.7436974789915967,
+  "test_f1": 0.6389891696750902,
+  "test_roc_auc": 0.8093544144740504,
+  "confusion_matrix": [
+    [
+      2313,
+      556
+    ],
+    [
+      244,
+      708
+    ]
+  ],
+  "best_params": {
+    "colsample_bytree": 0.7088528997538541,
+    "gamma": 3.238450602706812,
+    "learning_rate": 0.010150909328641588,
+    "max_depth": 7,
+    "n_estimators": 432,
+    "reg_lambda": 0.9143437744740871,
+    "subsample": 0.6658623412571767
+  },
+  "n_train_rows": 15261,
+  "n_test_rows": 3821,
+  "feature_columns": [
+    "city_development_index",
+    "gender",
+    "relevent_experience",
+    "enrolled_university",
+    "education_level",
+    "experience",
+    "company_size",
+    "last_new_job",
+    "training_hours",
+    "company_type_Early Stage Startup",
+    "company_type_Funded Startup",
+    "company_type_NGO",
+    "company_type_Public Sector",
+    "company_type_Pvt Ltd",
+    "major_discipline_Arts",
+    "major_discipline_Business Degree",
+    "major_discipline_Humanities",
+    "major_discipline_No Major",
+    "major_discipline_STEM"
+  ]
+}

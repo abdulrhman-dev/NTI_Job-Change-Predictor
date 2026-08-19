@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HR Analytics — Job Change Predictor</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #273449;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #0ea5e9;
+      --danger: #f43f5e;
+      --success: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                   "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(160deg, #0b1220 0%, #111c33 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    header {
+      max-width: 1100px;
+      margin: 0 auto 20px;
+    }
+    header h1 {
+      margin: 0 0 4px;
+      font-size: 26px;
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .status-pill .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--warn);
+    }
+    .status-pill.ok .dot { background: var(--success); }
+    .status-pill.err .dot { background: var(--danger); }
+
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+    }
+    .card h2 {
+      margin: 0 0 4px;
+      font-size: 18px;
+    }
+    .card .subtitle {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+
+    form .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px 16px;
+    }
+    @media (max-width: 560px) {
+      form .grid { grid-template-columns: 1fr; }
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 13px;
+      color: var(--muted);
+      gap: 6px;
+    }
+    label .lbl-row {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    label .hint {
+      font-size: 11px;
+      color: #64748b;
+    }
+    input, select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+    input[type="number"] { appearance: textfield; }
+
+    .actions {
+      margin-top: 20px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    button {
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 8px;
+      padding: 10px 18px;
+      border: 1px solid transparent;
+      transition: background 0.15s, transform 0.05s;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #0b1220;
+    }
+    button.primary:hover { background: var(--accent-2); }
+    button.primary:active { transform: translateY(1px); }
+    button.primary:disabled {
+      background: #475569; color: #cbd5e1; cursor: not-allowed;
+    }
+    button.ghost {
+      background: transparent;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    button.ghost:hover { background: #273449; }
+
+    .result {
+      display: none;
+    }
+    .result.active { display: block; }
+    .result .verdict {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+    }
+    .verdict.stay { background: rgba(34, 197, 94, 0.08);  border-color: #14532d; }
+    .verdict.leave { background: rgba(244, 63, 94, 0.08); border-color: #7f1d1d; }
+    .verdict .emoji { font-size: 28px; }
+    .verdict .text  { font-size: 16px; font-weight: 600; }
+    .verdict .sub   { font-size: 12px; color: var(--muted); font-weight: 400; }
+
+    .bars { margin-top: 4px; }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 130px 1fr 56px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .bar { height: 10px; background: #273449; border-radius: 999px; overflow: hidden; }
+    .bar > span {
+      display: block; height: 100%;
+      transition: width 0.4s ease;
+    }
+    .bar .fill-leave { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+    .bar .fill-stay  { background: linear-gradient(90deg, #22c55e, #4ade80); }
+
+    details {
+      margin-top: 12px;
+      background: #182234;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    details pre {
+      margin: 8px 0 0;
+      font-size: 12px;
+      color: #cbd5e1;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .error {
+      display: none;
+      margin-top: 14px;
+      padding: 10px 12px;
+      background: rgba(244, 63, 94, 0.12);
+      border: 1px solid #7f1d1d;
+      border-radius: 8px;
+      color: #fecdd3;
+      font-size: 13px;
+    }
+    .error.active { display: block; }
+
+    footer {
+      max-width: 1100px;
+      margin: 20px auto 0;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>HR Analytics — Job Change Predictor</h1>
+    <p>Predict whether a data-science trainee is looking for a job change,
+       based on their profile.</p>
+    <div id="status" class="status-pill">
+      <span class="dot"></span><span id="status-text">Loading model…</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Candidate profile</h2>
+      <div class="subtitle">All fields are optional — missing values are imputed.</div>
+
+      <form id="form">
+        <div class="grid">
+          <label>
+            <div class="lbl-row"><span>City development index</span><span class="hint">0.0 – 1.0</span></div>
+            <input type="number" step="0.001" min="0" max="1" name="city_development_index" placeholder="e.g. 0.92" />
+          </label>
+
+          <label>
+            <div class="lbl-row"><span>Training hours</span><span class="hint">≥ 0</span></div>
+            <input type="number" step="1" min="0" name="training_hours" placeholder="e.g. 36" />
+          </label>
+
+          <label>
+            <span>Gender</span>
+            <select name="gender"><option value="">— unknown —</option></select>
+          </label>
+
+          <label>
+            <span>Relevant experience</span>
+            <select name="relevent_experience"><option value="">— unknown —</option></select>
+          </label>
+
+          <label>
+            <span>Enrolled university</span>
+            <select name="enrolled_university"><option value="">— unknown —</option></select>
+          </label>
+
+          <label>
+            <span>Education level</span>
+            <select name="education_level"><option value="">— unknown —</option></select>
+          </label>
+
+          <label>
+            <span>Major discipline</span>
+            <select name="major_discipline"><option value="">— unknown —</option></select>
+          </label>
+
+          <label>
+            <div class="lbl-row"><span>Experience (years)</span><span class="hint">'&lt;1', 1–20, '&gt;20'</span></div>
+            <select name="experience"><option value="">— unknown —</option></select>
+          </label>
+
+          <label>
+            <span>Company size</span>
+            <select name="company_size"><option value="">— unknown —</option></select>
+          </label>
+
+          <label>
+            <span>Company type</span>
+            <select name="company_type"><option value="">— unknown —</option></select>
+          </label>
+
+          <label>
+            <span>Last new job</span>
+            <select name="last_new_job"><option value="">— unknown —</option></select>
+          </label>
+
+          <label>
+            <div class="lbl-row"><span>City (ignored by model)</span><span class="hint">optional</span></div>
+            <input type="text" name="city" placeholder="e.g. city_103" />
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="primary" id="submit-btn" disabled>
+            Predict
+          </button>
+          <button type="button" class="ghost" id="reset-btn">Reset</button>
+          <button type="button" class="ghost" id="sample-btn">Fill sample</button>
+        </div>
+
+        <div id="error" class="error"></div>
+      </form>
+    </section>
+
+    <section class="card result" id="result">
+      <h2>Prediction</h2>
+      <div class="subtitle">Model output for the submitted profile.</div>
+
+      <div id="verdict" class="verdict">
+        <div class="emoji" id="verdict-emoji">—</div>
+        <div>
+          <div class="text" id="verdict-text">—</div>
+          <div class="sub" id="verdict-sub">—</div>
+        </div>
+      </div>
+
+      <div class="bars">
+        <div class="bar-row">
+          <span>Looking for change</span>
+          <div class="bar"><span class="fill-leave" id="bar-leave" style="width:0%"></span></div>
+          <span id="pct-leave">0%</span>
+        </div>
+        <div class="bar-row">
+          <span>Will stay</span>
+          <div class="bar"><span class="fill-stay" id="bar-stay" style="width:0%"></span></div>
+          <span id="pct-stay">0%</span>
+        </div>
+      </div>
+
+     
+    </section>
+  </main>
+
+  <footer>
+    API docs: <a href="/docs" target="_blank" rel="noopener">/docs</a> ·
+    Health: <a href="/health" target="_blank" rel="noopener">/health</a> ·
+    Schema: <a href="/schema" target="_blank" rel="noopener">/schema</a>
+  </footer>
+
+  <script>
+    const form       = document.getElementById("form");
+    const errorBox   = document.getElementById("error");
+    const resultCard = document.getElementById("result");
+    const submitBtn  = document.getElementById("submit-btn");
+    const statusPill = document.getElementById("status");
+    const statusText = document.getElementById("status-text");
+
+    // Populate a <select> with allowed values (adds a leading blank "unknown").
+    function fillSelect(name, values) {
+      const el = form.querySelector(`[name="${name}"]`);
+      if (!el) return;
+      // Keep the leading "unknown" placeholder that's already in the DOM.
+      const placeholder = el.options[0];
+      el.innerHTML = "";
+      el.appendChild(placeholder);
+      for (const v of values) {
+        const opt = document.createElement("option");
+        opt.value = v; opt.textContent = v;
+        el.appendChild(opt);
+      }
+    }
+
+    async function bootstrap() {
+      try {
+        // Health check + schema in parallel.
+        const [healthRes, schemaRes] = await Promise.all([
+          fetch("/health"),
+          fetch("/schema"),
+        ]);
+        if (!healthRes.ok) throw new Error(`/health ${healthRes.status}`);
+        if (!schemaRes.ok) throw new Error(`/schema ${schemaRes.status}`);
+        const health = await healthRes.json();
+        const schema = await schemaRes.json();
+
+        // Ordinal categoricals (skip 'Other' placeholders where they exist).
+        const ord = schema.ordinal_categories;
+        fillSelect("gender",              ord.gender);
+        fillSelect("relevent_experience", ord.relevent_experience);
+        fillSelect("enrolled_university", ord.enrolled_university);
+        fillSelect("education_level",     ord.education_level);
+
+        // One-hot categoricals.
+        const oh = schema.onehot_categories;
+        fillSelect("company_type",     oh.company_type);
+        fillSelect("major_discipline", oh.major_discipline);
+
+        // Ranked categoricals.
+        fillSelect("company_size", schema.company_size_options);
+        fillSelect("last_new_job", schema.last_new_job_options);
+
+        // Experience values — 21 human-readable options matching the notebook.
+        const expOptions = ["<1", "1","2","3","4","5","6","7","8","9","10",
+                            "11","12","13","14","15","16","17","18","19","20",">20"];
+        fillSelect("experience", expOptions);
+
+        // Status pill.
+        statusPill.classList.add("ok");
+        const auc = health.model_metrics?.test_roc_auc;
+        statusText.textContent = health.model_loaded
+          ? `Model ready · ${health.n_features} features` +
+            (auc ? ` · test ROC-AUC ${auc.toFixed(3)}` : "")
+          : "Model not loaded";
+
+        submitBtn.disabled = !health.model_loaded;
+      } catch (e) {
+        statusPill.classList.add("err");
+        statusText.textContent = "API unreachable: " + e.message;
+      }
+    }
+
+    // Convert FormData to the JSON body /predict expects.
+    // Empty strings become null so the backend imputes them.
+    function collectPayload() {
+      const fd = new FormData(form);
+      const payload = {};
+      for (const [k, v] of fd.entries()) {
+        if (v === "" || v === null) { payload[k] = null; continue; }
+        if (k === "city_development_index" || k === "training_hours") {
+          const num = Number(v);
+          payload[k] = Number.isFinite(num) ? num : null;
+        } else {
+          payload[k] = v;
+        }
+      }
+      return payload;
+    }
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.add("active");
+    }
+    function clearError() {
+      errorBox.textContent = ""; errorBox.classList.remove("active");
+    }
+
+    function renderResult(res) {
+      const p = res.probability_looking_for_job_change;
+      const s = res.probability_stay;
+      const leaving = res.prediction === 1;
+
+      const verdict = document.getElementById("verdict");
+      verdict.classList.remove("stay", "leave");
+      verdict.classList.add(leaving ? "leave" : "stay");
+      document.getElementById("verdict-emoji").textContent = leaving ? "🚪" : "🪑";
+      document.getElementById("verdict-text").textContent  = leaving
+        ? "Likely looking for a job change"
+        : "Likely to stay";
+      document.getElementById("verdict-sub").textContent =
+        `threshold ${res.threshold} · confidence ${(Math.max(p, s)*100).toFixed(1)}%`;
+
+      document.getElementById("bar-leave").style.width = (p*100).toFixed(1) + "%";
+      document.getElementById("bar-stay").style.width  = (s*100).toFixed(1) + "%";
+      document.getElementById("pct-leave").textContent = (p*100).toFixed(1) + "%";
+      document.getElementById("pct-stay").textContent  = (s*100).toFixed(1) + "%";
+
+      resultCard.classList.add("active");
+    }
+
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      clearError();
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Predicting…";
+      try {
+        const payload = collectPayload();
+        const res = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          const detail = typeof data.detail === "string"
+            ? data.detail : JSON.stringify(data.detail);
+          throw new Error(detail || `HTTP ${res.status}`);
+        }
+        renderResult(data);
+      } catch (e) {
+        showError("Prediction failed: " + e.message);
+        resultCard.classList.remove("active");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Predict";
+      }
+    });
+
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      form.reset();
+      clearError();
+      resultCard.classList.remove("active");
+    });
+
+    document.getElementById("sample-btn").addEventListener("click", () => {
+      // Real row from the training CSV — smoke test that the pipeline is alive.
+      const sample = {
+        city: "city_103",
+        city_development_index: 0.92,
+        gender: "Male",
+        relevent_experience: "Has relevent experience",
+        enrolled_university: "no_enrollment",
+        education_level: "Graduate",
+        major_discipline: "STEM",
+        experience: ">20",
+        company_size: "",
+        company_type: "",
+        last_new_job: "1",
+        training_hours: 36,
+      };
+      for (const [k, v] of Object.entries(sample)) {
+        const el = form.querySelector(`[name="${k}"]`);
+        if (el) el.value = v;
+      }
+    });
+
+    bootstrap();
+  </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+services:
+  hr-api:
+    build: .
+    image: hr-analytics-api:1.0.0
+    container_name: hr-analytics-api
+    ports:
+      - "8000:8000"
+    environment:
+      - MODEL_PATH=/app/artifacts/model_bundle.joblib
+      - PREDICTION_THRESHOLD=0.5
+    restart: unless-stopped
